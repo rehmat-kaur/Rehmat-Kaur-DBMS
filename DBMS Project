@@ -1,0 +1,87 @@
+Create Database University;
+Use University;
+
+CREATE TABLE Customer (
+    Customer_ID INT PRIMARY KEY,
+    Name VARCHAR(100) NOT NULL,
+    Email VARCHAR(100) UNIQUE NOT NULL,
+    Phone VARCHAR(15) CHECK (LENGTH(Phone) >= 10),
+    Address VARCHAR(255)
+);
+
+CREATE TABLE Restaurant (
+    Restaurant_ID INT PRIMARY KEY,
+    Name VARCHAR(100) NOT NULL,
+    Location VARCHAR(100),
+    Contact_Number VARCHAR(15)
+);
+
+CREATE TABLE Menu_Item (
+    Item_ID INT PRIMARY KEY,
+    Restaurant_ID INT,
+    Item_Name VARCHAR(100) NOT NULL,
+    Price DECIMAL(6,2) CHECK (Price > 0),
+    Category VARCHAR(50),
+    Availability_Status VARCHAR(20),
+    FOREIGN KEY (Restaurant_ID) REFERENCES Restaurant(Restaurant_ID)
+);
+
+CREATE TABLE `Order` (
+    Order_ID INT PRIMARY KEY,
+    Customer_ID INT,
+    Restaurant_ID INT,
+    Order_Date DATE NOT NULL,
+    Total_Amount DECIMAL(8,2) CHECK (Total_Amount >= 0),
+    Order_Status VARCHAR(20),
+    FOREIGN KEY (Customer_ID) REFERENCES Customer(Customer_ID),
+    FOREIGN KEY (Restaurant_ID) REFERENCES Restaurant(Restaurant_ID)
+);
+
+CREATE TABLE Order_Details (
+    OrderDetail_ID INT PRIMARY KEY,
+    Order_ID INT,
+    Item_ID INT,
+    Quantity INT CHECK (Quantity > 0),
+    Subtotal DECIMAL(8,2),
+    FOREIGN KEY (Order_ID) REFERENCES `Order`(Order_ID),
+    FOREIGN KEY (Item_ID) REFERENCES Menu_Item(Item_ID)
+);
+
+CREATE TABLE Payment (
+    Payment_ID INT PRIMARY KEY,
+    Order_ID INT UNIQUE,
+    Payment_Mode VARCHAR(20),
+    Payment_Status VARCHAR(20),
+    FOREIGN KEY (Order_ID) REFERENCES `Order`(Order_ID)
+);
+
+INSERT INTO Customer VALUES (1, 'Rehmat', 'rehmat@gmail.com', '9876543210', 'Chandigarh');
+INSERT INTO Restaurant VALUES (101, 'Pizza Planet', 'Sector 17', '9998887776');
+INSERT INTO Menu_Item VALUES (1001, 101, 'Margherita Pizza', 299.00, 'Main Course', 'Available');
+INSERT INTO `Order` VALUES (5001, 1, 101, '2025-11-04', 299.00, 'Delivered');
+INSERT INTO Order_Details VALUES (9001, 5001, 1001, 1, 299.00);
+INSERT INTO Payment VALUES (7001, 5001, 'UPI', 'Completed');
+
+SELECT c.Name, o.Order_ID, o.Order_Date, o.Total_Amount
+FROM Customer c
+JOIN `Order` o ON c.Customer_ID = o.Customer_ID;
+
+SELECT Item_Name, Price 
+FROM Menu_Item 
+WHERE Restaurant_ID = 101;
+
+SELECT r.Name AS Restaurant_Name, SUM(o.Total_Amount) AS Total_Sales
+FROM Restaurant r
+JOIN `Order` o ON r.Restaurant_ID = o.Restaurant_ID
+GROUP BY r.Name
+HAVING SUM(o.Total_Amount) > 1000;
+
+CREATE VIEW CustomerOrders AS
+SELECT c.Name, o.Order_ID, o.Order_Date, o.Total_Amount, p.Payment_Status
+FROM Customer c
+JOIN `Order` o ON c.Customer_ID = o.Customer_ID
+JOIN Payment p ON o.Order_ID = p.Order_ID;
+
+SELECT * 
+FROM `Order`
+WHERE Order_Status = 'Pending';
